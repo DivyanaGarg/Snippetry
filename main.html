@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snippetry — Your Code Library</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* ─── RESET & ROOT ─────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #080b12;
+    --bg2:      #0e1420;
+    --bg3:      #141c2e;
+    --surface:  rgba(255,255,255,0.04);
+    --border:   rgba(255,255,255,0.08);
+    --border2:  rgba(255,255,255,0.14);
+    --accent:   #5bf5c4;
+    --accent2:  #7c6fff;
+    --accent3:  #ff6b9d;
+    --text:     #e8edf5;
+    --muted:    #6b7a99;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+    --radius:   14px;
+    --radius-lg:22px;
+    --glow:     0 0 40px rgba(91,245,196,0.15);
+    --glow2:    0 0 40px rgba(124,111,255,0.2);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+  ::selection { background: rgba(91,245,196,0.25); color: var(--text); }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 99px; }
+
+  /* ─── ANIMATED BACKGROUND ─────────────────────── */
+  .bg-grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(91,245,196,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,245,196,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift { from { background-position: 0 0; } to { background-position: 40px 40px; } }
+
+  .bg-orb {
+    position: fixed; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; z-index: 0; animation: orbFloat 8s ease-in-out infinite;
+  }
+  .bg-orb-1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(91,245,196,0.08) 0%, transparent 70%); top: -150px; right: -100px; }
+  .bg-orb-2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(124,111,255,0.1) 0%, transparent 70%); bottom: -100px; left: -100px; animation-delay: -4s; }
+  .bg-orb-3 { width: 300px; height: 300px; background: radial-gradient(circle, rgba(255,107,157,0.07) 0%, transparent 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); animation-delay: -2s; }
+  @keyframes orbFloat { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-30px) scale(1.05); } }
+
+  /* ─── PAGE SYSTEM ──────────────────────────────── */
+  .page { display: none; min-height: 100vh; position: relative; z-index: 1; }
+  .page.active { display: flex; flex-direction: column; animation: pageFadeIn 0.5s ease; }
+  @keyframes pageFadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* ─── COMMON COMPONENTS ────────────────────────── */
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .glass-strong {
+    background: rgba(20,28,46,0.85);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 10px;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+    cursor: pointer; border: none; transition: all 0.25s ease;
+    letter-spacing: 0.03em; text-transform: uppercase;
+    position: relative; overflow: hidden;
+  }
+  .btn::after {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0.1); opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn:hover::after { opacity: 1; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #3dcba0);
+    color: #000; box-shadow: 0 4px 20px rgba(91,245,196,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 6px 30px rgba(91,245,196,0.5); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--surface); color: var(--text); }
+  .btn-danger {
+    background: rgba(255,107,157,0.1); color: var(--accent3);
+    border: 1px solid rgba(255,107,157,0.2);
+  }
+  .btn-danger:hover { background: rgba(255,107,157,0.2); }
+  .btn-sm { padding: 7px 14px; font-size: 11px; border-radius: 7px; }
+  .btn-icon { padding: 8px; border-radius: 8px; width: 36px; height: 36px; justify-content: center; }
+
+  input, textarea, select {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 12px 16px;
+    width: 100%;
+    transition: all 0.25s ease;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91,245,196,0.1);
+    background: rgba(91,245,196,0.03);
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+  select option { background: var(--bg2); }
+  label {
+    display: block; font-size: 11px; font-weight: 700;
+    color: var(--muted); letter-spacing: 0.08em;
+    text-transform: uppercase; margin-bottom: 7px;
+  }
+  .form-group { margin-bottom: 20px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ─── TOAST ────────────────────────────────────── */
+  #toast-container {
+    position: fixed; top: 24px; right: 24px;
+    z-index: 9999; display: flex; flex-direction: column; gap: 10px;
+  }
+  .toast {
+    padding: 14px 20px; border-radius: 12px;
+    font-size: 13px; font-family: var(--font-mono);
+    display: flex; align-items: center; gap: 10px;
+    animation: toastIn 0.3s ease; min-width: 260px;
+    backdrop-filter: blur(20px); border: 1px solid;
+  }
+  .toast.success { background: rgba(91,245,196,0.12); border-color: rgba(91,245,196,0.3); color: var(--accent); }
+  .toast.error   { background: rgba(255,107,157,0.12); border-color: rgba(255,107,157,0.3); color: var(--accent3); }
+  .toast.info    { background: rgba(124,111,255,0.12); border-color: rgba(124,111,255,0.3); color: var(--accent2); }
+  @keyframes toastIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform:none; } }
+  @keyframes toastOut { to { opacity:0; transform: translateX(20px); } }
+
+  /* ─── MODAL ────────────────────────────────────── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 1000; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; animation: modalIn 0.3s ease; }
+  @keyframes modalIn { from { opacity:0; } to { opacity:1; } }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius-lg); width: 100%; max-width: 700px;
+    max-height: 90vh; overflow-y: auto; padding: 36px;
+    animation: modalSlide 0.3s ease;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(91,245,196,0.05);
+  }
+  @keyframes modalSlide { from { transform: translateY(20px) scale(0.98); opacity:0; } to { transform:none; opacity:1; } }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .modal-title { font-family: var(--font-head); font-size: 20px; font-weight: 700; }
+  .modal-close {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    font-size: 18px; transition: all 0.2s; line-height: 1;
+  }
+  .modal-close:hover { background: var(--bg3); color: var(--text); }
+
+  /* ─── NAV ──────────────────────────────────────── */
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,11,18,0.85); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo {
+    font-family: var(--font-head); font-size: 20px; font-weight: 800;
+    letter-spacing: -0.02em; cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-logo .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #000;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-actions { display: flex; align-items: center; gap: 12px; }
+  .nav-user {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 14px; border-radius: 99px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 13px; color: var(--muted);
+  }
+  .nav-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #000;
+    font-family: var(--font-head);
+  }
+
+  /* ─── LANDING PAGE ─────────────────────────────── */
+  #page-landing {
+    align-items: center; justify-content: center;
+    min-height: 100vh; padding: 60px 24px;
+    text-align: center;
+  }
+  .hero { max-width: 820px; margin: 0 auto; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 16px; border-radius: 99px;
+    background: rgba(91,245,196,0.08); border: 1px solid rgba(91,245,196,0.2);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 32px;
+    animation: badgePulse 3s ease-in-out infinite;
+  }
+  @keyframes badgePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(91,245,196,0.2); } 50% { box-shadow: 0 0 0 8px rgba(91,245,196,0); } }
+  .hero-title {
+    font-family: var(--font-head); font-size: clamp(48px,8vw,88px);
+    font-weight: 800; line-height: 0.95; letter-spacing: -0.03em;
+    margin-bottom: 28px;
+  }
+  .hero-title .line1 { display: block; }
+  .hero-title .accent-word {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, var(--accent3) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    font-size: 16px; color: var(--muted); line-height: 1.7;
+    max-width: 520px; margin: 0 auto 48px;
+  }
+  .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .hero-features {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    margin-top: 80px; max-width: 820px; margin-left: auto; margin-right: auto;
+  }
+  .hero-feat {
+    padding: 24px; text-align: left;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .hero-feat:hover { transform: translateY(-4px); box-shadow: var(--glow); }
+  .feat-icon {
+    width: 44px; height: 44px; border-radius: 10px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .feat-icon.green { background: rgba(91,245,196,0.1); }
+  .feat-icon.purple { background: rgba(124,111,255,0.1); }
+  .feat-icon.pink { background: rgba(255,107,157,0.1); }
+  .feat-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .feat-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* ─── AUTH PAGES ───────────────────────────────── */
+  #page-signup, #page-signin {
+    align-items: center; justify-content: center;
+    min-height: 100vh; padding: 40px 24px;
+  }
+  .auth-card {
+    width: 100%; max-width: 420px;
+    padding: 44px;
+  }
+  .auth-logo {
+    font-family: var(--font-head); font-size: 28px; font-weight: 800;
+    text-align: center; margin-bottom: 8px; letter-spacing: -0.02em;
+  }
+  .auth-logo span { color: var(--accent); }
+  .auth-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 36px; }
+  .auth-divider {
+    text-align: center; color: var(--muted); font-size: 11px;
+    letter-spacing: 0.1em; text-transform: uppercase; margin: 20px 0;
+    position: relative;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: ''; position: absolute; top: 50%; width: 35%;
+    height: 1px; background: var(--border);
+  }
+  .auth-divider::before { left: 0; }
+  .auth-divider::after { right: 0; }
+  .auth-switch {
+    text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px;
+  }
+  .auth-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .auth-switch a:hover { text-decoration: underline; }
+  .password-wrap { position: relative; }
+  .password-toggle {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 16px; transition: color 0.2s;
+  }
+  .password-toggle:hover { color: var(--text); }
+  .strength-bar {
+    display: flex; gap: 4px; margin-top: 8px;
+  }
+  .strength-seg {
+    flex: 1; height: 3px; border-radius: 99px;
+    background: var(--border); transition: background 0.3s;
+  }
+  .strength-seg.weak { background: var(--accent3); }
+  .strength-seg.medium { background: #f5a623; }
+  .strength-seg.strong { background: var(--accent); }
+
+  /* ─── DASHBOARD ─────────────────────────────────── */
+  #page-dashboard { flex-direction: column; }
+  .dash-layout {
+    flex: 1; display: flex;
+    max-width: 1400px; width: 100%; margin: 0 auto; padding: 20px 24px; gap: 24px;
+  }
+  /* Sidebar */
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .sidebar-section-label {
+    font-size: 10px; font-weight: 700; color: var(--muted);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 0 12px; margin: 8px 0 4px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+    transition: all 0.2s; border: 1px solid transparent;
+    position: relative;
+  }
+  .sidebar-item:hover { background: var(--surface); color: var(--text); }
+  .sidebar-item.active {
+    background: rgba(91,245,196,0.08); color: var(--accent);
+    border-color: rgba(91,245,196,0.15);
+  }
+  .sidebar-item .badge {
+    margin-left: auto; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 99px;
+    background: var(--surface); color: var(--muted);
+  }
+  .sidebar-item.active .badge { background: rgba(91,245,196,0.1); color: var(--accent); }
+  /* Main content */
+  .dash-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .dash-header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .dash-title { font-family: var(--font-head); font-size: 24px; font-weight: 800; flex: 1; }
+  /* Search */
+  .search-wrap { position: relative; flex: 1; max-width: 460px; }
+  .search-wrap input { padding-left: 42px; }
+  .search-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 14px; pointer-events: none;
+  }
+  .search-results-dropdown {
+    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); z-index: 50;
+    max-height: 320px; overflow-y: auto; display: none;
+  }
+  .search-results-dropdown.open { display: block; animation: pageFadeIn 0.2s ease; }
+  .search-result-item {
+    padding: 12px 16px; cursor: pointer; transition: background 0.15s;
+    display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border);
+  }
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover { background: var(--surface); }
+  .search-result-lang {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 5px;
+    letter-spacing: 0.05em; text-transform: uppercase; flex-shrink: 0;
+  }
+  .search-result-name { font-size: 14px; font-weight: 700; font-family: var(--font-head); }
+  .search-result-desc { font-size: 11px; color: var(--muted); }
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .stat-card {
+    padding: 28px 24px; display: flex; flex-direction: column; gap: 12px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--glow2); }
+  .stat-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+  .stat-value { font-family: var(--font-head); font-size: 36px; font-weight: 800; line-height: 1; }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.purple { color: var(--accent2); }
+  .stat-value.pink { color: var(--accent3); }
+  .stat-value.white { color: var(--text); }
+  /* Snippets grid */
+  .snippets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  /* Snippet card */
+  .snip-card {
+    padding: 22px; cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s;
+    position: relative; overflow: hidden;
+  }
+  .snip-card::before {
+    content: ''; position: absolute; inset: 0; opacity: 0;
+    background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(91,245,196,0.06) 0%, transparent 60%);
+    transition: opacity 0.3s; pointer-events: none;
+  }
+  .snip-card:hover::before { opacity: 1; }
+  .snip-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.3), var(--glow); border-color: rgba(91,245,196,0.2); }
+  .snip-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .snip-lang-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; padding: 4px 10px;
+    border-radius: 6px; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .snip-card-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+  .snip-card:hover .snip-card-actions { opacity: 1; }
+  .snip-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+  .snip-desc { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snip-preview {
+    background: rgba(0,0,0,0.3); border-radius: 8px; padding: 12px;
+    font-size: 11px; line-height: 1.6; overflow: hidden;
+    max-height: 80px; position: relative;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .snip-preview::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 30px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.6));
+  }
+  .snip-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .snip-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px; padding: 3px 8px; border-radius: 5px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted); font-weight: 700; letter-spacing: 0.03em;
+  }
+  .snip-date { font-size: 10px; color: var(--muted); }
+  /* Empty state */
+  .empty-state {
+    grid-column: 1/-1; text-align: center; padding: 80px 24px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 56px; margin-bottom: 20px; opacity: 0.3; }
+  .empty-title { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .empty-sub { font-size: 13px; margin-bottom: 24px; }
+  /* Snippet view modal */
+  .snip-view-header { margin-bottom: 20px; }
+  .snip-view-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .code-block-wrap { position: relative; }
+  .code-block-wrap pre {
+    border-radius: 10px; max-height: 400px; overflow-y: auto; margin: 0;
+    border: 1px solid var(--border);
+  }
+  .code-block-wrap pre code { font-family: var(--font-mono) !important; font-size: 13px !important; }
+  .copy-code-btn {
+    position: absolute; top: 10px; right: 10px;
+    padding: 6px 12px; border-radius: 7px; font-size: 11px;
+    background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; font-family: var(--font-mono);
+    transition: all 0.2s; backdrop-filter: blur(8px);
+    font-weight: 700; letter-spacing: 0.04em;
+  }
+  .copy-code-btn:hover { color: var(--accent); border-color: rgba(91,245,196,0.3); }
+  /* Code editor */
+  .code-editor {
+    background: #0d1117; border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; position: relative;
+  }
+  .code-editor-header {
+    background: rgba(255,255,255,0.03); padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .editor-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .editor-dot-r { background: #ff5f57; }
+  .editor-dot-y { background: #ffbd2e; }
+  .editor-dot-g { background: #28c940; }
+  .editor-lang-label { margin-left: auto; font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+  .code-editor textarea {
+    background: transparent; border: none; border-radius: 0;
+    padding: 16px; font-size: 13px; line-height: 1.7;
+    min-height: 220px; resize: vertical;
+    font-family: var(--font-mono); color: #abb2bf;
+    box-shadow: none;
+  }
+  .code-editor textarea:focus { box-shadow: none; border: none; background: transparent; }
+  /* Filters */
+  .filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .filter-chip {
+    padding: 6px 14px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.04em; text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+  .filter-chip:hover { color: var(--text); border-color: var(--border2); }
+  .filter-chip.active { background: rgba(91,245,196,0.1); color: var(--accent); border-color: rgba(91,245,196,0.3); }
+  /* Profile page */
+  .profile-grid { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
+  .profile-card { padding: 32px; text-align: center; }
+  .profile-avatar-lg {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; font-weight: 800; color: #000;
+    font-family: var(--font-head); margin: 0 auto 16px;
+    box-shadow: 0 0 30px rgba(91,245,196,0.3);
+  }
+  .profile-name { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .profile-email { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+  .profile-stats { display: flex; gap: 20px; justify-content: center; margin-top: 20px; }
+  .p-stat { text-align: center; }
+  .p-stat-num { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--accent); }
+  .p-stat-label { font-size: 10px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+  /* Lang colors */
+  .lang-js   { background: rgba(247,220,111,0.1); color: #f7dc6f; border: 1px solid rgba(247,220,111,0.2); }
+  .lang-py   { background: rgba(53,208,255,0.1);  color: #35d0ff; border: 1px solid rgba(53,208,255,0.2); }
+  .lang-ts   { background: rgba(74,159,255,0.1);  color: #4a9fff; border: 1px solid rgba(74,159,255,0.2); }
+  .lang-html { background: rgba(255,100,50,0.1);  color: #ff6432; border: 1px solid rgba(255,100,50,0.2); }
+  .lang-css  { background: rgba(91,245,196,0.1);  color: var(--accent); border: 1px solid rgba(91,245,196,0.2); }
+  .lang-sql  { background: rgba(255,200,80,0.1);  color: #ffc850; border: 1px solid rgba(255,200,80,0.2); }
+  .lang-rust { background: rgba(255,140,80,0.1);  color: #ff8c50; border: 1px solid rgba(255,140,80,0.2); }
+  .lang-go   { background: rgba(110,210,255,0.1); color: #6ed2ff; border: 1px solid rgba(110,210,255,0.2); }
+  .lang-cpp  { background: rgba(150,120,255,0.1); color: #9678ff; border: 1px solid rgba(150,120,255,0.2); }
+  .lang-java { background: rgba(255,120,80,0.1);  color: #ff7850; border: 1px solid rgba(255,120,80,0.2); }
+  .lang-other{ background: rgba(124,111,255,0.1); color: var(--accent2); border: 1px solid rgba(124,111,255,0.2); }
+
+  /* ─── BOTTOM NAV (mobile) ──────────────────────── */
+  .bottom-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+    background: rgba(8,11,18,0.95);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-top: 1px solid var(--border2);
+    padding: 0 8px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    height: 62px;
+    display: none;
+    align-items: center;
+    justify-content: space-around;
+  }
+  .bnav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px 14px; border-radius: 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted); cursor: pointer;
+    transition: all 0.2s; border: 1px solid transparent; flex: 1;
+  }
+  .bnav-item:hover { color: var(--text); background: var(--surface); }
+  .bnav-item.active { color: var(--accent); background: rgba(91,245,196,0.08); border-color: rgba(91,245,196,0.15); }
+  .bnav-icon { font-size: 18px; line-height: 1; }
+
+  /* ─── RESPONSIVE ───────────────────────────────── */
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .hero-features { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .sidebar { display: none !important; }
+    .bottom-nav { display: flex; }
+    .dash-layout { padding: 16px; padding-bottom: 78px; }
+    .modal { padding: 24px; }
+    .auth-card { padding: 28px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .nav-user { display: none; }
+  }
+
+  /* Animations */
+  .fade-in { animation: pageFadeIn 0.4s ease both; }
+  .slide-up { animation: slideUp 0.4s ease both; }
+  @keyframes slideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.10s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.20s; }
+
+  /* Starred */
+  .star-btn { color: var(--muted); transition: color 0.2s; }
+  .star-btn.starred { color: #ffd700; }
+  .star-btn:hover { color: #ffd700; }
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-grid"></div>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════
+     LANDING PAGE
+════════════════════════════════════════════════ -->
+<div id="page-landing" class="page">
+  <div class="hero fade-in">
+    <div class="hero-badge">✦ Your Personal Code Library</div>
+    <h1 class="hero-title">
+      <span class="line1">Store. Search.</span>
+      <span class="accent-word">Ship faster.</span>
+    </h1>
+    <p class="hero-sub">Snippetry keeps your code snippets organized, searchable, and always within reach. Stop rewriting the same functions — save them once, use them forever.</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="showPage('signup')" style="font-size:14px;padding:14px 32px;">
+        <span>Get Started Free</span> →
+      </button>
+      <button class="btn btn-secondary" onclick="showPage('signin')" style="font-size:14px;padding:14px 32px;">
+        Sign In
+      </button>
+    </div>
+
+    <div class="hero-features">
+      <div class="hero-feat glass slide-up stagger-1">
+        <div class="feat-icon green">📦</div>
+        <div class="feat-title">Organize by Language</div>
+        <div class="feat-desc">Tag snippets by language, add descriptions, and group by collections. Find what you need instantly.</div>
+      </div>
+      <div class="hero-feat glass slide-up stagger-2">
+        <div class="feat-icon purple">⚡</div>
+        <div class="feat-title">Instant Search</div>
+        <div class="feat-desc">Full-text search across names, descriptions, and code. Results appear as you type, no delay.</div>
+      </div>
+      <div class="hero-feat glass slide-up stagger-3">
+        <div class="feat-icon pink">🔒</div>
+        <div class="feat-title">Private & Secure</div>
+        <div class="feat-desc">Your snippets are stored locally, accessible only from your account. No third-party access, ever.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SIGN UP PAGE
+════════════════════════════════════════════════ -->
+<div id="page-signup" class="page">
+  <div style="position:absolute;top:20px;left:24px;z-index:10;">
+    <button class="btn btn-ghost btn-sm" onclick="showPage('landing')">← Back</button>
+  </div>
+  <div class="auth-card glass-strong fade-in">
+    <div class="auth-logo">Snippetry</div>
+    <div class="auth-sub">Create your free account</div>
+
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="signup-name" placeholder="Alex Johnson" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="signup-email" placeholder="alex@example.com" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="password-wrap">
+        <input type="password" id="signup-password" placeholder="Min. 6 characters" oninput="checkStrength(this.value)">
+        <button class="password-toggle" onclick="togglePass('signup-password')">👁</button>
+      </div>
+      <div class="strength-bar" id="strength-bar">
+        <div class="strength-seg" id="s1"></div>
+        <div class="strength-seg" id="s2"></div>
+        <div class="strength-seg" id="s3"></div>
+        <div class="strength-seg" id="s4"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <div class="password-wrap">
+        <input type="password" id="signup-confirm" placeholder="Repeat password">
+        <button class="password-toggle" onclick="togglePass('signup-confirm')">👁</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;" onclick="doSignup()">
+      Create Account →
+    </button>
+    <div class="auth-switch">
+      Already have an account? <a onclick="showPage('signin')">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SIGN IN PAGE
+════════════════════════════════════════════════ -->
+<div id="page-signin" class="page">
+  <div style="position:absolute;top:20px;left:24px;z-index:10;">
+    <button class="btn btn-ghost btn-sm" onclick="showPage('landing')">← Back</button>
+  </div>
+  <div class="auth-card glass-strong fade-in">
+    <div class="auth-logo">Snippetry</div>
+    <div class="auth-sub">Welcome back</div>
+
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="signin-email" placeholder="alex@example.com">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="password-wrap">
+        <input type="password" id="signin-password" placeholder="Your password" onkeydown="if(event.key==='Enter')doSignin()">
+        <button class="password-toggle" onclick="togglePass('signin-password')">👁</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;" onclick="doSignin()">
+      Sign In →
+    </button>
+    <div class="auth-switch">
+      No account yet? <a onclick="showPage('signup')">Sign up free</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     DASHBOARD
+════════════════════════════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav-logo" onclick="setView('all')">
+      <div class="logo-icon">⟨/⟩</div>
+      Snippetry
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-primary btn-sm" onclick="openNewSnip()">+ New Snippet</button>
+      <div class="nav-user">
+        <div class="nav-avatar" id="nav-avatar-text">A</div>
+        <span id="nav-username">User</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sign Out</button>
+    </div>
+  </nav>
+
+  <div class="dash-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-section-label">Library</div>
+      <div class="sidebar-item active" id="sb-all" onclick="setView('all')">
+        <span>📦</span> All Snippets <span class="badge" id="sb-all-count">0</span>
+      </div>
+      <div class="sidebar-item" id="sb-starred" onclick="setView('starred')">
+        <span>⭐</span> Starred <span class="badge" id="sb-star-count">0</span>
+      </div>
+      <div class="sidebar-section-label" style="margin-top:8px;">Languages</div>
+      <div id="sidebar-langs"></div>
+      <div class="sidebar-section-label" style="margin-top:8px;">Account</div>
+      <div class="sidebar-item" onclick="setView('profile')"><span>👤</span> Profile</div>
+      <div class="sidebar-item" onclick="doLogout()"><span>🚪</span> Sign Out</div>
+    </aside>
+
+    <!-- Main -->
+    <main class="dash-main" id="dash-main">
+      <!-- All Snippets view -->
+      <div id="view-all" style="display:flex;flex-direction:column;gap:24px;">
+        <div class="dash-header">
+          <div class="dash-title" id="view-title">All Snippets</div>
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" placeholder="Search snippets..." id="search-input" oninput="onSearch()" onblur="setTimeout(()=>closeSearch(),200)">
+            <div class="search-results-dropdown" id="search-dropdown"></div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openNewSnip()">+ New</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row" id="stats-row">
+          <div class="stat-card glass fade-in">
+            <div class="stat-label">Total Snippets</div>
+            <div class="stat-value white" id="stat-total">0</div>
+          </div>
+          <div class="stat-card glass fade-in stagger-1">
+            <div class="stat-label">Languages</div>
+            <div class="stat-value purple" id="stat-langs">0</div>
+          </div>
+          <div class="stat-card glass fade-in stagger-2">
+            <div class="stat-label">Starred</div>
+            <div class="stat-value green" id="stat-starred">0</div>
+          </div>
+          <div class="stat-card glass fade-in stagger-3">
+            <div class="stat-label">This Week</div>
+            <div class="stat-value pink" id="stat-week">0</div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-row" id="filter-row">
+          <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">Filter:</span>
+          <div class="filter-chip active" onclick="setLangFilter('all',this)">All</div>
+        </div>
+
+        <!-- Grid -->
+        <div class="snippets-grid" id="snippets-grid"></div>
+      </div>
+
+      <!-- Profile view -->
+      <div id="view-profile" style="display:none;">
+        <div class="dash-header">
+          <div class="dash-title">Profile</div>
+        </div>
+        <div class="profile-grid">
+          <div class="profile-card glass fade-in">
+            <div class="profile-avatar-lg" id="profile-avatar-big">A</div>
+            <div class="profile-name" id="profile-name-disp">Alex</div>
+            <div class="profile-email" id="profile-email-disp">alex@example.com</div>
+            <div class="profile-stats">
+              <div class="p-stat"><div class="p-stat-num" id="ps-snips">0</div><div class="p-stat-label">Snippets</div></div>
+              <div class="p-stat"><div class="p-stat-num" id="ps-langs">0</div><div class="p-stat-label">Languages</div></div>
+              <div class="p-stat"><div class="p-stat-num" id="ps-starred">0</div><div class="p-stat-label">Starred</div></div>
+            </div>
+            <button class="btn btn-danger" style="width:100%;margin-top:24px;justify-content:center;" onclick="confirmClearData()">🗑 Clear All Data</button>
+          </div>
+          <div class="glass fade-in" style="padding:32px;">
+            <div style="font-family:var(--font-head);font-size:18px;font-weight:700;margin-bottom:20px;">Update Profile</div>
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" id="profile-name-input" placeholder="Your name">
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="profile-email-input" placeholder="Your email" readonly style="opacity:0.5;">
+            </div>
+            <div class="form-group">
+              <label>New Password</label>
+              <input type="password" id="profile-pass-input" placeholder="Leave blank to keep current">
+            </div>
+            <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ── BOTTOM NAV (visible on small screens) ── -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <div class="bnav-item active" id="bnav-all" onclick="setView('all');syncBnav('all')">
+      <span class="bnav-icon">📦</span>All
+    </div>
+    <div class="bnav-item" id="bnav-starred" onclick="setView('starred');syncBnav('starred')">
+      <span class="bnav-icon">⭐</span>Starred
+    </div>
+    <div class="bnav-item" id="bnav-new" onclick="openNewSnip()">
+      <span class="bnav-icon" style="color:var(--accent);font-size:22px;font-weight:900;">＋</span>New
+    </div>
+    <div class="bnav-item" id="bnav-profile" onclick="setView('profile');syncBnav('profile')">
+      <span class="bnav-icon">👤</span>Profile
+    </div>
+    <div class="bnav-item" id="bnav-logout" onclick="doLogout()">
+      <span class="bnav-icon">🚪</span>Logout
+    </div>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     MODAL: ADD / EDIT SNIPPET
+════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-snip">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-snip-title">New Snippet</div>
+      <button class="modal-close" onclick="closeModal('modal-snip')">×</button>
+    </div>
+    <input type="hidden" id="snip-edit-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Snippet Name *</label>
+        <input type="text" id="snip-name" placeholder="e.g. debounce-hook" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Language *</label>
+        <select id="snip-lang">
+          <option value="">Select language…</option>
+          <option value="javascript">JavaScript</option>
+          <option value="typescript">TypeScript</option>
+          <option value="python">Python</option>
+          <option value="html">HTML</option>
+          <option value="css">CSS</option>
+          <option value="sql">SQL</option>
+          <option value="rust">Rust</option>
+          <option value="go">Go</option>
+          <option value="cpp">C++</option>
+          <option value="java">Java</option>
+          <option value="bash">Bash/Shell</option>
+          <option value="json">JSON</option>
+          <option value="yaml">YAML</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Short Description</label>
+      <input type="text" id="snip-desc" placeholder="What does this snippet do?" maxlength="120">
+    </div>
+    <div class="form-group">
+      <label>Tags (comma separated)</label>
+      <input type="text" id="snip-tags" placeholder="hooks, utility, async">
+    </div>
+    <div class="form-group">
+      <label>Code *</label>
+      <div class="code-editor">
+        <div class="code-editor-header">
+          <div class="editor-dot editor-dot-r"></div>
+          <div class="editor-dot editor-dot-y"></div>
+          <div class="editor-dot editor-dot-g"></div>
+          <span class="editor-lang-label" id="editor-lang-label">snippet.txt</span>
+        </div>
+        <textarea id="snip-code" placeholder="// Paste your code here..." spellcheck="false" oninput="updateEditorLang()"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:8px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-snip')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSnip()">💾 Save Snippet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     MODAL: VIEW SNIPPET
+════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-view">
+  <div class="modal" style="max-width:800px;">
+    <div class="modal-header">
+      <div class="snip-view-header">
+        <div class="modal-title" id="view-snip-name">Snippet Name</div>
+        <div class="snip-view-meta" id="view-snip-meta"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-view')">×</button>
+    </div>
+    <div style="color:var(--muted);font-size:13px;margin-bottom:16px;" id="view-snip-desc"></div>
+    <div class="code-block-wrap">
+      <pre id="view-snip-pre"><code id="view-snip-code"></code></pre>
+      <button class="copy-code-btn" onclick="copyViewCode()">📋 Copy</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="view-snip-tags"></div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-ghost btn-sm" id="view-star-btn" onclick="toggleStarView()">⭐ Star</button>
+        <button class="btn btn-secondary btn-sm" onclick="editSnipFromView()">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSnipFromView()">🗑 Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════ -->
+<script>
+/* ─── STATE ─────────────────────────────────── */
+let currentUser = null;
+let currentView = 'all';
+let langFilter  = 'all';
+let viewingSnipId = null;
+
+const LANG_EXT = {
+  javascript:'js', typescript:'ts', python:'py', html:'html', css:'css',
+  sql:'sql', rust:'rs', go:'go', cpp:'cpp', java:'java', bash:'sh',
+  json:'json', yaml:'yml', other:'txt'
+};
+
+/* ─── STORAGE HELPERS ────────────────────────── */
+function getUsers() { try { return JSON.parse(localStorage.getItem('sn_users')||'{}'); } catch { return {}; } }
+function saveUsers(u) { localStorage.setItem('sn_users', JSON.stringify(u)); }
+function getUserSnips(email) { try { return JSON.parse(localStorage.getItem('sn_snips_'+email)||'[]'); } catch { return []; } }
+function saveUserSnips(email, snips) { localStorage.setItem('sn_snips_'+email, JSON.stringify(snips)); }
+
+/* ─── TOAST ─────────────────────────────────── */
+function toast(msg, type='info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icon = type==='success'?'✓':type==='error'?'✕':'ℹ';
+  t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation = 'toastOut 0.3s ease forwards'; setTimeout(()=>t.remove(), 300); }, 3000);
+}
+
+/* ─── PAGE NAV ───────────────────────────────── */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+}
+
+/* ─── AUTH ───────────────────────────────────── */
+function togglePass(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function checkStrength(val) {
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+  if (/[^a-zA-Z0-9]/.test(val)) score++;
+  const classes = ['','weak','medium','medium','strong'];
+  for (let i=1;i<=4;i++) {
+    const seg = document.getElementById('s'+i);
+    seg.className = 'strength-seg';
+    if (i <= score) seg.classList.add(classes[score]);
+  }
+}
+
+function doSignup() {
+  const name  = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('signup-password').value;
+  const conf  = document.getElementById('signup-confirm').value;
+  if (!name || !email || !pass) return toast('All fields are required.', 'error');
+  if (!email.includes('@')) return toast('Enter a valid email.', 'error');
+  if (pass.length < 6) return toast('Password must be at least 6 characters.', 'error');
+  if (pass !== conf) return toast('Passwords do not match.', 'error');
+  const users = getUsers();
+  if (users[email]) return toast('Account already exists. Sign in instead.', 'error');
+  users[email] = { name, email, pass };
+  saveUsers(users);
+  toast('Account created! Signing you in…', 'success');
+  setTimeout(() => loginAs(email), 800);
+}
+
+function doSignin() {
+  const email = document.getElementById('signin-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('signin-password').value;
+  if (!email || !pass) return toast('Please enter email and password.', 'error');
+  const users = getUsers();
+  if (!users[email]) return toast('No account found. Sign up first.', 'error');
+  if (users[email].pass !== pass) return toast('Incorrect password.', 'error');
+  loginAs(email);
+}
+
+function loginAs(email) {
+  const users = getUsers();
+  currentUser = users[email];
+  localStorage.setItem('sn_session', email);
+  initDashboard();
+  showPage('dashboard');
+  toast(`Welcome back, ${currentUser.name.split(' ')[0]}! 👋`, 'success');
+}
+
+function doLogout() {
+  currentUser = null;
+  localStorage.removeItem('sn_session');
+  showPage('landing');
+  toast('Signed out.', 'info');
+}
+
+function checkSession() {
+  const email = localStorage.getItem('sn_session');
+  if (!email) return;
+  const users = getUsers();
+  if (users[email]) { currentUser = users[email]; initDashboard(); showPage('dashboard'); }
+}
+
+/* ─── DASHBOARD ──────────────────────────────── */
+function initDashboard() {
+  const initials = currentUser.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('nav-avatar-text').textContent = initials;
+  document.getElementById('nav-username').textContent = currentUser.name.split(' ')[0];
+  setView('all');
+  updateSidebar();
+  updateStats();
+}
+
+function setView(v) {
+  currentView = v;
+  syncBnav(v);
+  const isProfile = v === 'profile';
+  document.getElementById('view-all').style.display = isProfile ? 'none' : 'flex';
+  document.getElementById('view-profile').style.display = isProfile ? 'block' : 'none';
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  if (v==='all')     { document.getElementById('sb-all')?.classList.add('active'); langFilter='all'; }
+  if (v==='starred') { document.getElementById('sb-starred')?.classList.add('active'); langFilter='all'; }
+  if (v==='profile') {
+    loadProfileView();
+    return;
+  }
+  document.getElementById('view-title').textContent = v==='starred' ? '⭐ Starred Snippets' : 'All Snippets';
+  renderSnippets();
+  renderFilters();
+  updateStats();
+}
+
+function loadProfileView() {
+  const initials = currentUser.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('profile-avatar-big').textContent = initials;
+  document.getElementById('profile-name-disp').textContent = currentUser.name;
+  document.getElementById('profile-email-disp').textContent = currentUser.email;
+  document.getElementById('profile-name-input').value = currentUser.name;
+  document.getElementById('profile-email-input').value = currentUser.email;
+  const snips = getUserSnips(currentUser.email);
+  document.getElementById('ps-snips').textContent = snips.length;
+  document.getElementById('ps-langs').textContent = new Set(snips.map(s=>s.lang)).size;
+  document.getElementById('ps-starred').textContent = snips.filter(s=>s.starred).length;
+}
+
+function saveProfile() {
+  const name = document.getElementById('profile-name-input').value.trim();
+  const pass = document.getElementById('profile-pass-input').value;
+  if (!name) return toast('Name cannot be empty.', 'error');
+  const users = getUsers();
+  users[currentUser.email].name = name;
+  if (pass.length >= 6) users[currentUser.email].pass = pass;
+  else if (pass && pass.length < 6) return toast('New password must be 6+ chars.', 'error');
+  saveUsers(users);
+  currentUser = users[currentUser.email];
+  initDashboard(); loadProfileView();
+  toast('Profile updated!', 'success');
+}
+
+function confirmClearData() {
+  if (confirm('Delete ALL your snippets? This cannot be undone.')) {
+    saveUserSnips(currentUser.email, []);
+    toast('All snippets cleared.', 'info');
+    loadProfileView(); updateStats(); updateSidebar();
+  }
+}
+
+function updateSidebar() {
+  const snips = getUserSnips(currentUser.email);
+  document.getElementById('sb-all-count').textContent = snips.length;
+  document.getElementById('sb-star-count').textContent = snips.filter(s=>s.starred).length;
+  const langs = {};
+  snips.forEach(s => langs[s.lang] = (langs[s.lang]||0)+1);
+  const container = document.getElementById('sidebar-langs');
+  container.innerHTML = '';
+  Object.entries(langs).forEach(([lang,count]) => {
+    const el = document.createElement('div');
+    el.className = 'sidebar-item';
+    el.innerHTML = `<span>${langEmoji(lang)}</span> ${capitalize(lang)} <span class="badge">${count}</span>`;
+    el.onclick = () => { langFilter=lang; setLangFilter(lang, null); renderSnippets(); if(currentView!=='all')setView('all'); };
+    container.appendChild(el);
+  });
+}
+
+function updateStats() {
+  const snips = getUserSnips(currentUser.email);
+  const week = Date.now() - 7*24*60*60*1000;
+  document.getElementById('stat-total').textContent = snips.length;
+  document.getElementById('stat-langs').textContent = new Set(snips.map(s=>s.lang)).size;
+  document.getElementById('stat-starred').textContent = snips.filter(s=>s.starred).length;
+  document.getElementById('stat-week').textContent = snips.filter(s=>s.createdAt>week).length;
+}
+
+/* ─── FILTERS ────────────────────────────────── */
+function renderFilters() {
+  const snips = getUserSnips(currentUser.email);
+  const langs = [...new Set(snips.map(s=>s.lang))];
+  const row = document.getElementById('filter-row');
+  row.innerHTML = '<span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">Filter:</span>';
+  const all = createFilterChip('All', 'all', langFilter==='all');
+  row.appendChild(all);
+  langs.forEach(lang => row.appendChild(createFilterChip(capitalize(lang), lang, langFilter===lang)));
+}
+function createFilterChip(label, val, active) {
+  const el = document.createElement('div');
+  el.className = 'filter-chip' + (active?' active':'');
+  el.textContent = label;
+  el.onclick = () => { langFilter=val; renderFilters(); renderSnippets(); };
+  return el;
+}
+function setLangFilter(val, el) {
+  langFilter = val;
+  renderFilters();
+  renderSnippets();
+}
+
+/* ─── SNIPPETS ───────────────────────────────── */
+function renderSnippets() {
+  let snips = getUserSnips(currentUser.email);
+  if (currentView === 'starred') snips = snips.filter(s=>s.starred);
+  if (langFilter !== 'all') snips = snips.filter(s=>s.lang===langFilter);
+  const query = document.getElementById('search-input')?.value.trim().toLowerCase();
+  if (query) snips = snips.filter(s =>
+    s.name.toLowerCase().includes(query) ||
+    s.desc.toLowerCase().includes(query) ||
+    s.code.toLowerCase().includes(query) ||
+    (s.tags||[]).some(t=>t.toLowerCase().includes(query))
+  );
+  snips.sort((a,b)=>b.createdAt-a.createdAt);
+  const grid = document.getElementById('snippets-grid');
+  grid.innerHTML = '';
+  if (!snips.length) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📂</div>
+      <div class="empty-title">No snippets yet</div>
+      <div class="empty-sub">Save your first snippet to get started.</div>
+      <button class="btn btn-primary" onclick="openNewSnip()">+ Add Snippet</button>
+    </div>`;
+    return;
+  }
+  snips.forEach((s,i) => {
+    const card = document.createElement('div');
+    card.className = 'snip-card glass fade-in';
+    card.style.animationDelay = `${i*0.04}s`;
+    card.onmousemove = (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', ((e.clientX-r.left)/r.width*100)+'%');
+      card.style.setProperty('--my', ((e.clientY-r.top)/r.height*100)+'%');
+    };
+    const tags = (s.tags||[]).slice(0,3).map(t=>`<span class="tag">${t}</span>`).join('');
+    const date = new Date(s.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    card.innerHTML = `
+      <div class="snip-card-top">
+        <span class="snip-lang-badge ${langClass(s.lang)}">${langEmoji(s.lang)} ${s.lang}</span>
+        <div class="snip-card-actions">
+          <button class="btn btn-icon btn-ghost star-btn ${s.starred?'starred':''}" onclick="toggleStar('${s.id}',event)" title="Star">⭐</button>
+          <button class="btn btn-icon btn-ghost" onclick="openEdit('${s.id}',event)" title="Edit">✏️</button>
+          <button class="btn btn-icon btn-danger" onclick="deleteSnip('${s.id}',event)" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="snip-title">${escHtml(s.name)}</div>
+      <div class="snip-desc">${escHtml(s.desc||'No description')}</div>
+      <div class="snip-preview"><code>${escHtml(s.code.slice(0,200))}</code></div>
+      <div class="snip-footer"><div class="snip-tags">${tags}</div><span class="snip-date">${date}</span></div>`;
+    card.onclick = () => openViewModal(s.id);
+    grid.appendChild(card);
+  });
+}
+
+/* ─── SEARCH ─────────────────────────────────── */
+function onSearch() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const dd = document.getElementById('search-dropdown');
+  renderSnippets();
+  if (!q) { dd.classList.remove('open'); return; }
+  const snips = getUserSnips(currentUser.email).filter(s =>
+    s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) ||
+    s.lang.toLowerCase().includes(q)
+  ).slice(0,6);
+  if (!snips.length) { dd.classList.remove('open'); return; }
+  dd.innerHTML = snips.map(s=>`
+    <div class="search-result-item" onclick="openViewModal('${s.id}')">
+      <span class="snip-lang-badge ${langClass(s.lang)}" style="font-size:9px;">${s.lang}</span>
+      <div>
+        <div class="search-result-name">${escHtml(s.name)}</div>
+        <div class="search-result-desc">${escHtml(s.desc||'')}</div>
+      </div>
+    </div>`).join('');
+  dd.classList.add('open');
+}
+function closeSearch() { document.getElementById('search-dropdown').classList.remove('open'); }
+
+/* ─── SNIP CRUD ──────────────────────────────── */
+function openNewSnip() {
+  document.getElementById('snip-edit-id').value = '';
+  document.getElementById('modal-snip-title').textContent = '✨ New Snippet';
+  document.getElementById('snip-name').value = '';
+  document.getElementById('snip-lang').value = '';
+  document.getElementById('snip-desc').value = '';
+  document.getElementById('snip-tags').value = '';
+  document.getElementById('snip-code').value = '';
+  document.getElementById('editor-lang-label').textContent = 'snippet.txt';
+  openModal('modal-snip');
+  setTimeout(()=>document.getElementById('snip-name').focus(),100);
+}
+
+function openEdit(id, e) {
+  if(e) e.stopPropagation();
+  const snips = getUserSnips(currentUser.email);
+  const s = snips.find(x=>x.id===id); if(!s) return;
+  document.getElementById('snip-edit-id').value = id;
+  document.getElementById('modal-snip-title').textContent = '✏️ Edit Snippet';
+  document.getElementById('snip-name').value = s.name;
+  document.getElementById('snip-lang').value = s.lang;
+  document.getElementById('snip-desc').value = s.desc||'';
+  document.getElementById('snip-tags').value = (s.tags||[]).join(', ');
+  document.getElementById('snip-code').value = s.code;
+  document.getElementById('editor-lang-label').textContent = `snippet.${LANG_EXT[s.lang]||'txt'}`;
+  openModal('modal-snip');
+}
+
+function updateEditorLang() {
+  const lang = document.getElementById('snip-lang').value;
+  document.getElementById('editor-lang-label').textContent = lang ? `snippet.${LANG_EXT[lang]||'txt'}` : 'snippet.txt';
+}
+document.getElementById('snip-lang').addEventListener('change', updateEditorLang);
+
+function saveSnip() {
+  const name = document.getElementById('snip-name').value.trim();
+  const lang = document.getElementById('snip-lang').value;
+  const desc = document.getElementById('snip-desc').value.trim();
+  const tagsRaw = document.getElementById('snip-tags').value.trim();
+  const code = document.getElementById('snip-code').value.trim();
+  if (!name) return toast('Snippet name is required.', 'error');
+  if (!lang) return toast('Please select a language.', 'error');
+  if (!code) return toast('Code cannot be empty.', 'error');
+  const tags = tagsRaw ? tagsRaw.split(',').map(t=>t.trim()).filter(Boolean) : [];
+  const snips = getUserSnips(currentUser.email);
+  const editId = document.getElementById('snip-edit-id').value;
+  if (editId) {
+    const idx = snips.findIndex(s=>s.id===editId);
+    if (idx>-1) { snips[idx] = {...snips[idx], name, lang, desc, tags, code, updatedAt: Date.now()}; }
+    toast('Snippet updated!', 'success');
+  } else {
+    snips.unshift({ id: 'snip_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name, lang, desc, tags, code, starred: false, createdAt: Date.now() });
+    toast('Snippet saved! 🎉', 'success');
+  }
+  saveUserSnips(currentUser.email, snips);
+  closeModal('modal-snip');
+  renderSnippets(); updateSidebar(); updateStats(); renderFilters();
+}
+
+function deleteSnip(id, e) {
+  if(e) e.stopPropagation();
+  if (!confirm('Delete this snippet?')) return;
+  let snips = getUserSnips(currentUser.email).filter(s=>s.id!==id);
+  saveUserSnips(currentUser.email, snips);
+  toast('Snippet deleted.', 'info');
+  renderSnippets(); updateSidebar(); updateStats(); renderFilters();
+  if (viewingSnipId===id) closeModal('modal-view');
+}
+
+function toggleStar(id, e) {
+  if(e) e.stopPropagation();
+  const snips = getUserSnips(currentUser.email);
+  const s = snips.find(x=>x.id===id); if(!s) return;
+  s.starred = !s.starred;
+  saveUserSnips(currentUser.email, snips);
+  toast(s.starred ? '⭐ Starred!' : 'Unstarred.', 'info');
+  renderSnippets(); updateSidebar(); updateStats();
+}
+
+/* ─── VIEW MODAL ─────────────────────────────── */
+function openViewModal(id) {
+  const snips = getUserSnips(currentUser.email);
+  const s = snips.find(x=>x.id===id); if(!s) return;
+  viewingSnipId = id;
+  document.getElementById('view-snip-name').textContent = s.name;
+  document.getElementById('view-snip-desc').textContent = s.desc || 'No description provided.';
+  const meta = document.getElementById('view-snip-meta');
+  meta.innerHTML = `<span class="snip-lang-badge ${langClass(s.lang)}">${langEmoji(s.lang)} ${s.lang}</span>
+    <span class="snip-date" style="color:var(--muted);font-size:12px;">Added ${new Date(s.createdAt).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})}</span>`;
+  const codeEl = document.getElementById('view-snip-code');
+  codeEl.className = `language-${s.lang}`;
+  codeEl.textContent = s.code;
+  hljs.highlightElement(codeEl);
+  const tagsHtml = (s.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('');
+  document.getElementById('view-snip-tags').innerHTML = tagsHtml;
+  const starBtn = document.getElementById('view-star-btn');
+  starBtn.textContent = s.starred ? '⭐ Starred' : '☆ Star';
+  starBtn.style.color = s.starred ? '#ffd700' : '';
+  openModal('modal-view');
+}
+
+function copyViewCode() {
+  const code = document.getElementById('view-snip-code').textContent;
+  navigator.clipboard.writeText(code).then(()=>toast('Code copied to clipboard!', 'success')).catch(()=>{
+    const ta = document.createElement('textarea'); ta.value = code;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); toast('Code copied!', 'success');
+  });
+}
+
+function toggleStarView() {
+  if (!viewingSnipId) return;
+  toggleStar(viewingSnipId);
+  const snips = getUserSnips(currentUser.email);
+  const s = snips.find(x=>x.id===viewingSnipId);
+  const starBtn = document.getElementById('view-star-btn');
+  if (s) { starBtn.textContent = s.starred ? '⭐ Starred' : '☆ Star'; starBtn.style.color = s.starred ? '#ffd700' : ''; }
+}
+
+function editSnipFromView() {
+  closeModal('modal-view');
+  setTimeout(() => openEdit(viewingSnipId), 200);
+}
+function deleteSnipFromView() {
+  if (!viewingSnipId) return;
+  closeModal('modal-view');
+  setTimeout(() => deleteSnip(viewingSnipId), 200);
+}
+
+/* ─── MODAL HELPERS ──────────────────────────── */
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => { if (e.key==='Escape') document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open')); });
+
+/* ─── LANG HELPERS ───────────────────────────── */
+function langClass(lang) {
+  const map = { javascript:'lang-js', typescript:'lang-ts', python:'lang-py', html:'lang-html', css:'lang-css', sql:'lang-sql', rust:'lang-rust', go:'lang-go', cpp:'lang-cpp', java:'lang-java' };
+  return map[lang] || 'lang-other';
+}
+function langEmoji(lang) {
+  const map = { javascript:'⚡', typescript:'💙', python:'🐍', html:'🌐', css:'🎨', sql:'🗄️', rust:'🦀', go:'🐹', cpp:'⚙️', java:'☕', bash:'💻', json:'📋', yaml:'📄', other:'📝' };
+  return map[lang] || '📝';
+}
+function capitalize(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ─── DEMO DATA ──────────────────────────────── */
+function seedDemo(email) {
+  const demo = [
+    { id:'demo1', name:'debounce', lang:'javascript', desc:'Debounce function for perf-sensitive handlers', tags:['utility','performance'], starred:true,
+      code:`function debounce(fn, delay = 300) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), delay);\n  };\n}` },
+    { id:'demo2', name:'flatten-list', lang:'python', desc:'Recursively flatten a nested list', tags:['list','recursion'],
+      code:`def flatten(lst):\n    result = []\n    for item in lst:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result` },
+    { id:'demo3', name:'center-div', lang:'css', desc:'Perfect center with flexbox', tags:['layout','flexbox'],
+      code:`.container {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 100vh;\n}` },
+    { id:'demo4', name:'fetch-json', lang:'javascript', desc:'Async fetch with error handling', tags:['async','api'], starred:true,
+      code:`async function fetchJSON(url, options = {}) {\n  const res = await fetch(url, {\n    headers: { 'Content-Type': 'application/json' },\n    ...options\n  });\n  if (!res.ok) throw new Error(\`HTTP \${res.status}\`);\n  return res.json();\n}` },
+    { id:'demo5', name:'select-recent', lang:'sql', desc:'Fetch last 10 records by date', tags:['query','select'],
+      code:`SELECT *\nFROM orders\nWHERE created_at >= NOW() - INTERVAL 7 DAY\nORDER BY created_at DESC\nLIMIT 10;` },
+  ];
+  const now = Date.now();
+  demo.forEach((s,i)=>{ s.createdAt = now-(i*86400000); s.updatedAt = s.createdAt; });
+  saveUserSnips(email, demo);
+}
+
+/* ─── BOTTOM NAV SYNC ────────────────────────── */
+function syncBnav(view) {
+  ['all','starred','profile'].forEach(v => {
+    const el = document.getElementById('bnav-'+v);
+    if (el) el.classList.toggle('active', v === view);
+  });
+}
+
+/* ─── INIT ───────────────────────────────────── */
+(function init() {
+  checkSession();
+  if (!document.querySelector('.page.active')) showPage('landing');
+})();
+</script>
+</body>
+</html>
